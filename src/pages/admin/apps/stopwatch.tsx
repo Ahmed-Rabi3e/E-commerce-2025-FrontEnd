@@ -1,5 +1,7 @@
+import { Pause, Play, RotateCcw } from "lucide-react";
+import { useEffect, useState } from "react";
+import AdminPageHeader from "../../../components/admin/AdminPageHeader";
 import AdminSidebar from "../../../components/admin/AdminSidebar";
-import { useState, useEffect } from "react";
 
 const formatTime = (timeInSeconds: number) => {
   const hours = Math.floor(timeInSeconds / 3600);
@@ -23,31 +25,72 @@ const Stopwatch = () => {
   };
 
   useEffect(() => {
-    let intervalID: NodeJS.Timeout;
+    let intervalID: number | undefined;
     if (isRunning)
-      intervalID = setInterval(() => {
-        setTime((prev) => prev + 1);
+      intervalID = window.setInterval(() => {
+        setTime((previous) => previous + 1);
       }, 1000);
 
     return () => {
-      clearInterval(intervalID);
+      if (intervalID !== undefined) window.clearInterval(intervalID);
     };
   }, [isRunning]);
 
   return (
-    <div className="admin-container">
+    <div className="admin-container dashboard-layout admin-route-layout">
       <AdminSidebar />
-      <main className="dashboard-app-container">
-        <h1>Stopwatch</h1>
-        <section>
-          <div className="stopwatch">
-            <h2>{formatTime(time)}</h2>
-            <button onClick={() => setIsRunning((prev) => !prev)}>
-              {isRunning ? "Stop" : "Start"}
-            </button>
-            <button onClick={resetHandler}>Reset</button>
-          </div>
-        </section>
+      <main className="admin-route-main">
+        <AdminPageHeader
+          title="Stopwatch"
+          description="Keep track of time while you manage your store."
+        />
+        <div className="admin-route-content stopwatch-page-content">
+          <section className="admin-app-card stopwatch-card">
+            <div className="admin-app-card-heading">
+              <span className="admin-app-card-kicker">FOCUS TOOL</span>
+              <h2>Session timer</h2>
+              <p>Start, pause, or reset your stopwatch at any time.</p>
+            </div>
+
+            <div className="stopwatch-display" role="timer">
+              {formatTime(time)}
+            </div>
+
+            <div className="stopwatch-state">
+              <span
+                className={`stopwatch-state-indicator${
+                  isRunning ? " is-running" : ""
+                }`}
+              />
+              {isRunning ? "Timer running" : "Ready when you are"}
+            </div>
+
+            <div className="stopwatch-controls">
+              <button
+                type="button"
+                className={`stopwatch-toggle${
+                  isRunning ? " is-running" : ""
+                }`}
+                onClick={() => setIsRunning((previous) => !previous)}
+              >
+                {isRunning ? (
+                  <Pause size={16} aria-hidden="true" />
+                ) : (
+                  <Play size={16} aria-hidden="true" />
+                )}
+                {isRunning ? "Pause" : "Start"}
+              </button>
+              <button
+                type="button"
+                className="stopwatch-reset"
+                onClick={resetHandler}
+              >
+                <RotateCcw size={15} aria-hidden="true" />
+                Reset
+              </button>
+            </div>
+          </section>
+        </div>
       </main>
     </div>
   );

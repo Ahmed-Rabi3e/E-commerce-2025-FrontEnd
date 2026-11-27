@@ -3,6 +3,7 @@ import toast from "react-hot-toast";
 import { useSelector } from "react-redux";
 import { Link } from "react-router-dom";
 import { Column } from "react-table";
+import AdminPageHeader from "../../components/admin/AdminPageHeader";
 import AdminSidebar from "../../components/admin/AdminSidebar";
 import TableHOC from "../../components/admin/TableHOC";
 import { Skeleton } from "../../components/loader";
@@ -27,10 +28,22 @@ const columns: Column<DataType>[] = [
   {
     Header: "Amount",
     accessor: "amount",
+    Cell: ({ value }) =>
+      new Intl.NumberFormat("en-US", {
+        style: "currency",
+        currency: "USD",
+        maximumFractionDigits: 2,
+      }).format(Number(value)),
   },
   {
     Header: "Discount",
     accessor: "discount",
+    Cell: ({ value }) =>
+      new Intl.NumberFormat("en-US", {
+        style: "currency",
+        currency: "USD",
+        maximumFractionDigits: 2,
+      }).format(Number(value)),
   },
   {
     Header: "Quantity",
@@ -49,7 +62,10 @@ const columns: Column<DataType>[] = [
 const Transaction = () => {
   const { user } = useSelector((state: RootState) => state.userReducer);
 
-  const { isLoading, data, isError, error } = useAllOrdersQuery(user?._id!);
+  const { isLoading, data, isError, error } = useAllOrdersQuery(
+    user?._id ?? "",
+    { skip: !user?._id }
+  );
 
   const [rows, setRows] = useState<DataType[]>([]);
 
@@ -68,13 +84,9 @@ const Transaction = () => {
           quantity: i.orderItems.length,
           status: (
             <span
-              className={
-                i.status === "Processing"
-                  ? "red"
-                  : i.status === "Shipped"
-                  ? "green"
-                  : "purple"
-              }
+              className={`status-pill status-${i.status
+                .toLowerCase()
+                .replace(/\s+/g, "-")}`}
             >
               {i.status}
             </span>
@@ -87,14 +99,23 @@ const Transaction = () => {
   const Table = TableHOC<DataType>(
     columns,
     rows,
-    "bg-white p-8 overflow-auto",
-    "Transactions",
-    rows.length > 6
+    "admin-table-card",
+    "Recent transactions",
+    rows.length > 6,
+    isError ? "Unable to load transactions." : "No transactions found."
   )();
   return (
-    <div className="admin-container">
+    <div className="admin-container dashboard-layout admin-route-layout">
       <AdminSidebar />
-      <main>{isLoading ? <Skeleton length={20} /> : Table}</main>
+      <main className="admin-route-main">
+        <AdminPageHeader
+          title="Order management"
+          description="Review order details, payment totals, and fulfillment status."
+        />
+        <div className="admin-route-content">
+          {isLoading ? <Skeleton length={8} /> : Table}
+        </div>
+      </main>
     </div>
   );
 };

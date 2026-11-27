@@ -32,6 +32,7 @@ const months = ["January", "February", "March", "April", "May", "June", "July"];
 
 interface BarChartProps {
   horizontal?: boolean;
+  maintainAspectRatio?: boolean;
   data_1: number[];
   data_2: number[];
   title_1: string;
@@ -49,10 +50,12 @@ export const BarChart = ({
   bgColor_1,
   bgColor_2,
   horizontal = false,
+  maintainAspectRatio = true,
   labels = months,
 }: BarChartProps) => {
   const options: ChartOptions<"bar"> = {
     responsive: true,
+    maintainAspectRatio,
     indexAxis: horizontal ? "y" : "x",
     plugins: {
       legend: {
@@ -61,21 +64,59 @@ export const BarChart = ({
       title: {
         display: false,
       },
+      tooltip: {
+        backgroundColor: "#172033",
+        titleFont: { family: "Inter, sans-serif", size: 12, weight: "bold" },
+        bodyFont: { family: "Inter, sans-serif", size: 12 },
+        padding: 12,
+        cornerRadius: 8,
+        displayColors: true,
+      },
     },
 
-    scales: {
-      y: {
-        beginAtZero: true,
-        grid: {
-          display: false,
+    scales: horizontal
+      ? {
+          y: {
+            grid: { display: false },
+            ticks: { color: "#8992a5", font: { size: 11 } },
+          },
+          x: {
+            beginAtZero: true,
+            grid: { color: "#eef0f4" },
+            border: { display: false },
+            ticks: { color: "#8992a5", font: { size: 11 } },
+          },
+        }
+      : {
+          x: {
+            grid: { display: false },
+            border: { display: false },
+            ticks: { color: "#8992a5", font: { size: 11 } },
+          },
+          y: {
+            beginAtZero: true,
+            position: "left",
+            grid: { color: "#eef0f4" },
+            border: { display: false },
+            ticks: {
+              color: "#8992a5",
+              font: { size: 11 },
+              callback: (value) => {
+                const formatted = Number(value).toLocaleString();
+                return title_1.toLowerCase().includes("revenue")
+                  ? `$${formatted}`
+                  : formatted;
+              },
+            },
+          },
+          y1: {
+            beginAtZero: true,
+            position: "right",
+            grid: { drawOnChartArea: false },
+            border: { display: false },
+            ticks: { color: "#8992a5", font: { size: 11 } },
+          },
         },
-      },
-      x: {
-        grid: {
-          display: false,
-        },
-      },
-    },
   };
 
   const data: ChartData<"bar", number[], string> = {
@@ -85,22 +126,26 @@ export const BarChart = ({
         label: title_1,
         data: data_1,
         backgroundColor: bgColor_1,
-        barThickness: "flex",
-        barPercentage: 1,
-        categoryPercentage: 0.4,
+        borderRadius: 5,
+        maxBarThickness: 22,
+        categoryPercentage: 0.62,
+        barPercentage: 0.82,
+        ...(horizontal ? {} : { yAxisID: "y" }),
       },
       {
         label: title_2,
         data: data_2,
         backgroundColor: bgColor_2,
-        barThickness: "flex",
-        barPercentage: 1,
-        categoryPercentage: 0.4,
+        borderRadius: 5,
+        maxBarThickness: 22,
+        categoryPercentage: 0.62,
+        barPercentage: 0.82,
+        ...(horizontal ? {} : { yAxisID: "y1" }),
       },
     ],
   };
 
-  return <Bar width={horizontal ? "200%" : ""} options={options} data={data} />;
+  return <Bar options={options} data={data} />;
 };
 
 interface DoughnutChartProps {
@@ -110,6 +155,7 @@ interface DoughnutChartProps {
   cutout?: number | string;
   legends?: boolean;
   offset?: number[];
+  maintainAspectRatio?: boolean;
 }
 
 export const DoughnutChart = ({
@@ -119,6 +165,7 @@ export const DoughnutChart = ({
   cutout,
   legends = true,
   offset,
+  maintainAspectRatio = true,
 }: DoughnutChartProps) => {
   const doughnutData: ChartData<"doughnut", number[], string> = {
     labels,
@@ -134,13 +181,25 @@ export const DoughnutChart = ({
 
   const doughnutOptions: ChartOptions<"doughnut"> = {
     responsive: true,
+    maintainAspectRatio,
     plugins: {
       legend: {
         display: legends,
         position: "bottom",
         labels: {
-          padding: 30,
+          padding: 20,
+          color: "#667085",
+          usePointStyle: true,
+          pointStyle: "circle",
+          font: { family: "Inter, sans-serif", size: 11 },
         },
+      },
+      tooltip: {
+        backgroundColor: "#172033",
+        titleFont: { family: "Inter, sans-serif", size: 12, weight: "bold" },
+        bodyFont: { family: "Inter, sans-serif", size: 12 },
+        padding: 12,
+        cornerRadius: 8,
       },
     },
     cutout,
@@ -154,12 +213,16 @@ interface PieChartProps {
   data: number[];
   backgroundColor: string[];
   offset?: number[];
+  legends?: boolean;
+  maintainAspectRatio?: boolean;
 }
 export const PieChart = ({
   labels,
   data,
   backgroundColor,
   offset,
+  legends = true,
+  maintainAspectRatio = true,
 }: PieChartProps) => {
   const pieChartData: ChartData<"pie", number[], string> = {
     labels,
@@ -175,9 +238,25 @@ export const PieChart = ({
 
   const pieChartOptions: ChartOptions<"pie"> = {
     responsive: true,
+    maintainAspectRatio,
     plugins: {
       legend: {
-        display: false,
+        display: legends,
+        position: "bottom",
+        labels: {
+          padding: 14,
+          color: "#667085",
+          usePointStyle: true,
+          pointStyle: "circle",
+          font: { family: "Inter, sans-serif", size: 10 },
+        },
+      },
+      tooltip: {
+        backgroundColor: "#172033",
+        titleFont: { family: "Inter, sans-serif", size: 12, weight: "bold" },
+        bodyFont: { family: "Inter, sans-serif", size: 12 },
+        padding: 12,
+        cornerRadius: 8,
       },
     },
   };
@@ -191,6 +270,7 @@ interface LineChartProps {
   backgroundColor: string;
   borderColor: string;
   labels?: string[];
+  maintainAspectRatio?: boolean;
 }
 
 export const LineChart = ({
@@ -199,9 +279,11 @@ export const LineChart = ({
   backgroundColor,
   borderColor,
   labels = months,
+  maintainAspectRatio = true,
 }: LineChartProps) => {
   const options: ChartOptions<"line"> = {
     responsive: true,
+    maintainAspectRatio,
     plugins: {
       legend: {
         display: false,
@@ -209,18 +291,44 @@ export const LineChart = ({
       title: {
         display: false,
       },
+      tooltip: {
+        backgroundColor: "#172033",
+        titleFont: { family: "Inter, sans-serif", size: 12, weight: "bold" },
+        bodyFont: { family: "Inter, sans-serif", size: 12 },
+        padding: 12,
+        cornerRadius: 8,
+      },
     },
 
     scales: {
       y: {
         beginAtZero: true,
         grid: {
-          display: false,
+          color: "#eef0f4",
+        },
+        border: { display: false },
+        ticks: {
+          color: "#8992a5",
+          font: { size: 10 },
+          callback: (value) => {
+            const formatted = Number(value).toLocaleString();
+            return label.toLowerCase().includes("revenue") ||
+              label.toLowerCase().includes("discount")
+              ? `$${formatted}`
+              : formatted;
+          },
         },
       },
       x: {
         grid: {
           display: false,
+        },
+        border: { display: false },
+        ticks: {
+          color: "#8992a5",
+          font: { size: 10 },
+          maxRotation: 0,
+          autoSkip: true,
         },
       },
     },
@@ -235,6 +343,10 @@ export const LineChart = ({
         data,
         backgroundColor,
         borderColor,
+        borderWidth: 2,
+        pointRadius: 2,
+        pointHoverRadius: 4,
+        tension: 0.35,
       },
     ],
   };

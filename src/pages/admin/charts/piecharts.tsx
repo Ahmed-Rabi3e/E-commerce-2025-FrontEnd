@@ -1,145 +1,185 @@
 import { useSelector } from "react-redux";
 import { Navigate } from "react-router-dom";
+import AdminPageHeader from "../../../components/admin/AdminPageHeader";
 import AdminSidebar from "../../../components/admin/AdminSidebar";
 import { DoughnutChart, PieChart } from "../../../components/admin/Charts";
 import { Skeleton } from "../../../components/loader";
 import { usePieQuery } from "../../../redux/api/dashboardAPI";
 import { RootState } from "../../../redux/store";
 
+const chartPalette = [
+  "#4568e8",
+  "#4ba99c",
+  "#9e8be8",
+  "#dea44d",
+  "#e17b83",
+  "#73a9c5",
+];
+
 const PieCharts = () => {
   const { user } = useSelector((state: RootState) => state.userReducer);
-
-  const { isLoading, data, isError } = usePieQuery(user?._id!);
-
-  const order = data?.charts.orderFullfillment!;
-  const categories = data?.charts.productCategories!;
-  const stock = data?.charts.stockAvailablity!;
-  const revenue = data?.charts.revenueDistribution!;
-  const ageGroup = data?.charts.usersAgeGroup!;
-  const adminCustomer = data?.charts.adminCustomer!;
+  const { isLoading, data, isError, refetch } = usePieQuery(
+    user?._id ?? "",
+    { skip: !user?._id }
+  );
+  const charts = data?.charts;
 
   if (isError) return <Navigate to={"/admin/dashboard"} />;
 
   return (
-    <div className="admin-container">
+    <div className="admin-container dashboard-layout admin-route-layout">
       <AdminSidebar />
-      <main className="chart-container">
-        <h1>Pie & Doughnut Charts</h1>
-
+      <main className="admin-route-main">
+        <AdminPageHeader
+          title="Store composition"
+          description="Explore how customers, products, and revenue are distributed."
+        />
         {isLoading ? (
-          <Skeleton length={20} />
+          <div className="admin-route-content">
+            <Skeleton length={8} />
+          </div>
+        ) : !charts ? (
+          <div className="admin-route-content">
+            <div className="admin-state-card" role="alert">
+              <h2>Chart data is unavailable</h2>
+              <p>We couldn&apos;t load your store breakdowns. Please try again.</p>
+              <button type="button" onClick={() => refetch()}>
+                Try again
+              </button>
+            </div>
+          </div>
         ) : (
-          <>
-            <section>
-              <div>
+          <div className="admin-route-content admin-chart-grid admin-chart-grid-pie">
+            <section className="admin-chart-card">
+              <div className="admin-chart-card-heading">
+                <h2>Order fulfillment</h2>
+                <p>Orders by fulfillment status</p>
+              </div>
+              <div className="admin-chart-plot admin-pie-plot">
                 <PieChart
                   labels={["Processing", "Shipped", "Delivered"]}
-                  data={[order.processing, order.shipped, order.delivered]}
-                  backgroundColor={[
-                    `hsl(110,80%, 80%)`,
-                    `hsl(110,80%, 50%)`,
-                    `hsl(110,40%, 50%)`,
+                  data={[
+                    charts.orderFullfillment.processing,
+                    charts.orderFullfillment.shipped,
+                    charts.orderFullfillment.delivered,
                   ]}
-                  offset={[0, 0, 50]}
+                  backgroundColor={chartPalette.slice(0, 3)}
+                  maintainAspectRatio={false}
                 />
               </div>
-              <h2>Order Fulfillment Ratio</h2>
             </section>
 
-            <section>
-              <div>
+            <section className="admin-chart-card">
+              <div className="admin-chart-card-heading">
+                <h2>Product categories</h2>
+                <p>Share of products in each category</p>
+              </div>
+              {charts.productCategories.length ? (
+                <div className="admin-chart-plot admin-pie-plot">
+                  <DoughnutChart
+                    labels={charts.productCategories.map(
+                      (item) => Object.keys(item)[0]
+                    )}
+                    data={charts.productCategories.map(
+                      (item) => Object.values(item)[0]
+                    )}
+                    backgroundColor={charts.productCategories.map(
+                      (_, index) => chartPalette[index % chartPalette.length]
+                    )}
+                    maintainAspectRatio={false}
+                  />
+                </div>
+              ) : (
+                <p className="admin-chart-empty">
+                  No product categories to display yet.
+                </p>
+              )}
+            </section>
+
+            <section className="admin-chart-card">
+              <div className="admin-chart-card-heading">
+                <h2>Stock availability</h2>
+                <p>Products currently in and out of stock</p>
+              </div>
+              <div className="admin-chart-plot admin-pie-plot">
                 <DoughnutChart
-                  labels={categories.map((i) => Object.keys(i)[0])}
-                  data={categories.map((i) => Object.values(i)[0])}
-                  backgroundColor={categories.map(
-                    (i) =>
-                      `hsl(${Object.values(i)[0] * 4}, ${
-                        Object.values(i)[0]
-                      }%, 50%)`
-                  )}
-                  legends={false}
-                  offset={[0, 0, 0, 80]}
+                  labels={["In stock", "Out of stock"]}
+                  data={[
+                    charts.stockAvailablity.inStock,
+                    charts.stockAvailablity.outOfStock,
+                  ]}
+                  backgroundColor={["#4ba99c", "#e7ebf2"]}
+                  cutout="68%"
+                  maintainAspectRatio={false}
                 />
               </div>
-              <h2>Product Categories Ratio</h2>
             </section>
 
-            <section>
-              <div>
-                <DoughnutChart
-                  labels={["In Stock", "Out Of Stock"]}
-                  data={[stock.inStock, stock.outOfStock]}
-                  backgroundColor={["hsl(269,80%,40%)", "rgb(53, 162, 255)"]}
-                  legends={false}
-                  offset={[0, 80]}
-                  cutout={"70%"}
-                />
+            <section className="admin-chart-card">
+              <div className="admin-chart-card-heading">
+                <h2>Revenue distribution</h2>
+                <p>Revenue allocation across costs and margin</p>
               </div>
-              <h2> Stock Availability</h2>
-            </section>
-
-            <section>
-              <div>
+              <div className="admin-chart-plot admin-pie-plot">
                 <DoughnutChart
                   labels={[
-                    "Marketing Cost",
+                    "Marketing cost",
                     "Discount",
-                    "Burnt",
-                    "Production Cost",
-                    "Net Margin",
+                    "Other costs",
+                    "Production cost",
+                    "Net margin",
                   ]}
                   data={[
-                    revenue.marketingCost,
-                    revenue.discount,
-                    revenue.burnt,
-                    revenue.productionCost,
-                    revenue.netMargin,
+                    charts.revenueDistribution.marketingCost,
+                    charts.revenueDistribution.discount,
+                    charts.revenueDistribution.burnt,
+                    charts.revenueDistribution.productionCost,
+                    charts.revenueDistribution.netMargin,
                   ]}
-                  backgroundColor={[
-                    "hsl(110,80%,40%)",
-                    "hsl(19,80%,40%)",
-                    "hsl(69,80%,40%)",
-                    "hsl(300,80%,40%)",
-                    "rgb(53, 162, 255)",
-                  ]}
-                  legends={false}
-                  offset={[20, 30, 20, 30, 80]}
+                  backgroundColor={chartPalette.slice(0, 5)}
+                  maintainAspectRatio={false}
                 />
               </div>
-              <h2>Revenue Distribution</h2>
             </section>
 
-            <section>
-              <div>
+            <section className="admin-chart-card">
+              <div className="admin-chart-card-heading">
+                <h2>Customer age groups</h2>
+                <p>Customer distribution by age</p>
+              </div>
+              <div className="admin-chart-plot admin-pie-plot">
                 <PieChart
-                  labels={[
-                    "Teenager(Below 20)",
-                    "Adult (20-40)",
-                    "Older (above 40)",
+                  labels={["Under 20", "20–40", "Over 40"]}
+                  data={[
+                    charts.usersAgeGroup.teen,
+                    charts.usersAgeGroup.adult,
+                    charts.usersAgeGroup.old,
                   ]}
-                  data={[ageGroup.teen, ageGroup.adult, ageGroup.old]}
-                  backgroundColor={[
-                    `hsl(10, ${80}%, 80%)`,
-                    `hsl(10, ${80}%, 50%)`,
-                    `hsl(10, ${40}%, 50%)`,
-                  ]}
-                  offset={[0, 0, 50]}
+                  backgroundColor={chartPalette.slice(2, 5)}
+                  maintainAspectRatio={false}
                 />
               </div>
-              <h2>Users Age Group</h2>
             </section>
 
-            <section>
-              <div>
+            <section className="admin-chart-card">
+              <div className="admin-chart-card-heading">
+                <h2>Account types</h2>
+                <p>Administrators and customers</p>
+              </div>
+              <div className="admin-chart-plot admin-pie-plot">
                 <DoughnutChart
-                  labels={["Admin", "Customers"]}
-                  data={[adminCustomer.admin, adminCustomer.customer]}
-                  backgroundColor={[`hsl(335, 100%, 38%)`, "hsl(44, 98%, 50%)"]}
-                  offset={[0, 50]}
+                  labels={["Administrators", "Customers"]}
+                  data={[
+                    charts.adminCustomer.admin,
+                    charts.adminCustomer.customer,
+                  ]}
+                  backgroundColor={["#9e8be8", "#4568e8"]}
+                  cutout="68%"
+                  maintainAspectRatio={false}
                 />
               </div>
             </section>
-          </>
+          </div>
         )}
       </main>
     </div>

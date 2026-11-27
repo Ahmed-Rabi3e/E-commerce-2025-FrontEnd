@@ -1,16 +1,22 @@
-import { useAllCouponsQuery, useDeleteCouponMutation } from "../../../redux/api/paymentAPI";
-import { useSelector } from "react-redux";
-import { RootState } from "../../../redux/store";
-import { Column } from "react-table";
-import AdminSidebar from "../../../components/admin/AdminSidebar";
-import { Skeleton } from "../../../components/loader";
-import { ReactElement, useEffect, useState } from "react";
-import TableHOC from "../../../components/admin/TableHOC";
+import { useCallback, useMemo, type ReactElement } from "react";
 import { FaTrash } from "react-icons/fa";
+import { useSelector } from "react-redux";
+import { Link } from "react-router-dom";
+import { Column } from "react-table";
+import AdminPageHeader from "../../../components/admin/AdminPageHeader";
+import AdminSidebar from "../../../components/admin/AdminSidebar";
+import TableHOC from "../../../components/admin/TableHOC";
+import { Skeleton } from "../../../components/loader";
+import {
+  useAllCouponsQuery,
+  useDeleteCouponMutation,
+} from "../../../redux/api/paymentAPI";
+import { RootState } from "../../../redux/store";
+import { Coupon } from "../../../types/api-types";
 import { responseToast } from "../../../utils/features";
 
 interface DataType {
-  code: string;
+  code: ReactElement;
   amount: number;
   action: ReactElement;
 }
@@ -23,53 +29,96 @@ const columns: Column<DataType>[] = [
   {
     Header: "Discount",
     accessor: "amount",
+    Cell: ({ value }) =>
+      new Intl.NumberFormat("en-US", {
+        style: "currency",
+        currency: "USD",
+        maximumFractionDigits: 2,
+      }).format(Number(value)),
   },
   {
     Header: "Action",
     accessor: "action",
-  }
-]
+  },
+];
 
 const AllCoupons = () => {
   const { user } = useSelector((state: RootState) => state.userReducer);
-
-  const {isLoading, data } = useAllCouponsQuery(user?._id!);
+  const { isLoading, data, isError, refetch } = useAllCouponsQuery(
+    user?._id ?? "",
+    { skip: !user?._id }
+  );
   const [deleteCoupon] = useDeleteCouponMutation();
 
-  const [rows, setRows] = useState<DataType[]>([]);
+  const deleteHandler = useCallback(
+    async (couponId: string) => {
+      const response = await deleteCoupon(couponId);
+      responseToast(response, null, "");
+    },
+    [deleteCoupon]
+  );
 
-  const deleteHandler = async (couponId : string) => {
-    const res = await deleteCoupon(couponId)
-    responseToast(res, null, "");
-
-  }
-
-  useEffect(() => {
-    if (data)
-      setRows(
-      data.coupons.map((i: any) => ({
-        code: i.code,
-        amount: i.amount,
+  const rows = useMemo(
+    () =>
+      (data?.coupons ?? []).map((coupon: Coupon) => ({
+        code: <code className="coupon-code">{coupon.code}</code>,
+        amount: coupon.amount,
         action: (
-          <button onClick={() => deleteHandler(i._id)}>
-            <FaTrash />
+          <button
+            type="button"
+            aria-label={`Delete coupon ${coupon.code}`}
+            onClick={() => deleteHandler(coupon._id)}
+          >
+            <FaTrash aria-hidden="true" />
           </button>
-        )
-      }))
-    );
-}, [data]) ;
+        ),
+      })),
+    [data, deleteHandler]
+  );
 
- console.log(data?.coupons)
- const TableComponent = TableHOC<DataType>(columns, rows, "bg-white p-8 overflow-auto", "Coupons", rows.length > 6);
-
+  const CouponsTable = useMemo(
+    () =>
+      TableHOC<DataType>(
+        columns,
+        rows,
+        "admin-table-card",
+        "Saved coupons",
+        rows.length > 6,
+        "No coupons have been created yet."
+      ),
+    [rows]
+  );
 
   return (
-    <div className="admin-container" style={{marginBottom:"130px"}}>
-    <AdminSidebar />
-      <main>{isLoading ? <Skeleton length={20} /> : <TableComponent />}</main>
-
-    
-  </div>
+    <div className="admin-container dashboard-layout admin-route-layout">
+      <AdminSidebar />
+      <main className="admin-route-main">
+        <AdminPageHeader
+          title="Coupon library"
+          description="Review and manage the discount codes available in your store."
+          action={
+            <Link to="/admin/app/coupon" className="admin-primary-button">
+              Create coupon
+            </Link>
+          }
+        />
+        <div className="admin-route-content">
+          {isLoading ? (
+            <Skeleton length={8} />
+          ) : isError ? (
+            <div className="admin-state-card" role="alert">
+              <h2>Coupons are unavailable</h2>
+              <p>We couldn&apos;t load your saved coupons. Please try again.</p>
+              <button type="button" onClick={() => refetch()}>
+                Try again
+              </button>
+            </div>
+          ) : (
+            <CouponsTable />
+          )}
+        </div>
+      </main>
+    </div>
   );
 };
 

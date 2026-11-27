@@ -1,8 +1,9 @@
-import { ReactElement, useEffect, useState } from "react";
+import { ReactElement, useCallback, useEffect, useState } from "react";
 import toast from "react-hot-toast";
 import { FaTrash } from "react-icons/fa";
 import { useSelector } from "react-redux";
 import { Column } from "react-table";
+import AdminPageHeader from "../../components/admin/AdminPageHeader";
 import AdminSidebar from "../../components/admin/AdminSidebar";
 import TableHOC from "../../components/admin/TableHOC";
 import { Skeleton } from "../../components/loader";
@@ -53,16 +54,23 @@ const columns: Column<DataType>[] = [
 const Customers = () => {
   const { user } = useSelector((state: RootState) => state.userReducer);
 
-  const { isLoading, data, isError, error } = useAllUsersQuery(user?._id!);
+  const { isLoading, data, isError, error } = useAllUsersQuery(
+    user?._id ?? "",
+    { skip: !user?._id }
+  );
 
   const [rows, setRows] = useState<DataType[]>([]);
 
   const [deleteUser] = useDeleteUserMutation();
 
-  const deleteHandler = async (userId: string) => {
-    const res = await deleteUser({ userId, adminUserId: user?._id! });
-    responseToast(res, null, "");
-  };
+  const deleteHandler = useCallback(
+    async (userId: string) => {
+      if (!user?._id) return;
+      const res = await deleteUser({ userId, adminUserId: user._id });
+      responseToast(res, null, "");
+    },
+    [deleteUser, user]
+  );
 
   if (isError) {
     const err = error as CustomError;
@@ -88,26 +96,38 @@ const Customers = () => {
           gender: i.gender ?? "",
           role: i.role,
           action: (
-            <button onClick={() => deleteHandler(i._id)}>
+            <button
+              aria-label={`Delete ${i.name}`}
+              onClick={() => deleteHandler(i._id)}
+            >
               <FaTrash />
             </button>
           ),
         }))
       );
-  }, [data]);
+  }, [data, deleteHandler]);
 
   const Table = TableHOC<DataType>(
     columns,
     rows,
-    "bg-white p-8 overflow-auto",
+    "admin-table-card",
     "Customers",
-    rows.length > 6
+    rows.length > 6,
+    isError ? "Unable to load customers." : "No customers found."
   )();
 
   return (
-    <div className="admin-container">
+    <div className="admin-container dashboard-layout admin-route-layout">
       <AdminSidebar />
-      <main>{isLoading ? <Skeleton length={20} /> : Table}</main>
+      <main className="admin-route-main">
+        <AdminPageHeader
+          title="Customer directory"
+          description="Review customer accounts and manage access."
+        />
+        <div className="admin-route-content">
+          {isLoading ? <Skeleton length={8} /> : Table}
+        </div>
+      </main>
     </div>
   );
 };

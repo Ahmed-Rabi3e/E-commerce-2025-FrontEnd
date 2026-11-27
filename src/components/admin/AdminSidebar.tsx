@@ -28,6 +28,7 @@ const AdminSidebar = () => {
 
   const resizeHandler = () => {
     setPhoneActive(window.innerWidth < 1100);
+    if (window.innerWidth >= 1100) setShowModal(false);
   };
 
   useEffect(() => {
@@ -41,32 +42,53 @@ const AdminSidebar = () => {
   return (
     <>
       {phoneActive && (
-        <button id="hamburger" onClick={() => setShowModal(true)}>
+        <button
+          id="hamburger"
+          type="button"
+          aria-label="Open navigation menu"
+          aria-expanded={showModal}
+          onClick={() => setShowModal(true)}
+        >
           <HiMenuAlt4 />
         </button>
       )}
 
+      {phoneActive && showModal && (
+        <button
+          className="admin-sidebar-backdrop"
+          type="button"
+          aria-label="Close navigation menu"
+          onClick={() => setShowModal(false)}
+        />
+      )}
+
       <aside
-        style={
-          phoneActive
-            ? {
-                width: "20rem",
-                height: "100vh",
-                position: "fixed",
-                top: 0,
-                left: showModal ? "0" : "-20rem",
-                transition: "all 0.5s",
-              }
-            : {}
-        }
+        className={`admin-sidebar${phoneActive ? " admin-sidebar-mobile" : ""}${
+          showModal ? " is-open" : ""
+        }`}
+        aria-label="Admin navigation"
+        onClick={(event) => {
+          if (
+            phoneActive &&
+            event.target instanceof Element &&
+            event.target.closest("a")
+          ) {
+            setShowModal(false);
+          }
+        }}
       >
         {phoneActive && (
-          <button id="close-sidebar" onClick={() => setShowModal(false)}>
+          <button
+            id="close-sidebar"
+            type="button"
+            aria-label="Close navigation menu"
+            onClick={() => setShowModal(false)}
+          >
             <RiCloseFill />
           </button>
         )}
         <Link to="/">
-          <img src={logo} alt="logo" loading="lazy" className="w-60" />
+          <img src={logo} alt="Store logo" loading="lazy" className="sidebar-logo" />
         </Link>
         <DivOne location={location} />
         <DivTwo location={location} />
@@ -161,21 +183,18 @@ interface LiProps {
   Icon: IconType;
 }
 const Li = ({ url, text, location, Icon }: LiProps) => (
-  <li
-    style={{
-      backgroundColor: location.pathname.includes(url)
-        ? "rgba(0,115,255,0.1)"
-        : "white",
-    }}
-  >
+  <li>
     <Link
       to={url}
-      className="flex items-center gap-2 p-1"
-      style={{
-        color: location.pathname.includes(url) ? "rgb(0,115,255)" : "black",
-      }}
+      className={`admin-nav-link${
+        location.pathname === url ||
+        (url !== "/admin/dashboard" && location.pathname.startsWith(`${url}/`))
+          ? " active"
+          : ""
+      }`}
+      aria-current={location.pathname === url ? "page" : undefined}
     >
-      <Icon />
+      <Icon aria-hidden="true" />
       {text}
     </Link>
   </li>

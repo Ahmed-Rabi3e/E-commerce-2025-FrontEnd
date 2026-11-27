@@ -1,33 +1,38 @@
 import { createApi, fetchBaseQuery } from "@reduxjs/toolkit/query/react";
+import {
+  AllCouponsResponse,
+  MessageResponse,
+  NewCouponRequest,
+} from "../../types/api-types";
 
 export const paymentApi = createApi({
     reducerPath: "paymentApi",
     baseQuery: fetchBaseQuery({
       baseUrl: `${import.meta.env.VITE_SERVER}/api/v1/payment`,
     }),
-    // tagTypes: ["payment"],
+    tagTypes: ["coupon"],
     endpoints: (builder) => ({
-        newCoupon: builder.mutation({
-          query: ({ coupon, amount }: { coupon: string; amount: number }) => ({
+        newCoupon: builder.mutation<MessageResponse, NewCouponRequest>({
+          query: ({ coupon, amount }) => ({
             url: "/coupon/new",
             method: "POST",
             body: { coupon, amount },
           }),
-          // invalidatesTags: ["payment"],
+          invalidatesTags: [{ type: "coupon", id: "LIST" }],
         }),
-        allCoupons: builder.query({
+        allCoupons: builder.query<AllCouponsResponse, string>({
           query: () => ({
             url: "/coupon/all",
             method: "GET",
           }),
-          // providesTags: ["payment"],
+          providesTags: [{ type: "coupon", id: "LIST" }],
         }),
-      deleteCoupon: builder.mutation({
+      deleteCoupon: builder.mutation<MessageResponse, string>({
         query: (id) => ({
           url: `/coupon/${id}`,
           method: "DELETE",
         }),
-        // invalidatesTags: ["payment"],
+        invalidatesTags: [{ type: "coupon", id: "LIST" }],
       })
     }),
   });

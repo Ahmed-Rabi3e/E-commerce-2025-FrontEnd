@@ -23,6 +23,22 @@ export type MessageResponse = {
   message: string;
 };
 
+export type Coupon = {
+  _id: string;
+  code: string;
+  amount: number;
+};
+
+export type AllCouponsResponse = {
+  success: boolean;
+  coupons: Coupon[];
+};
+
+export type NewCouponRequest = {
+  coupon: string;
+  amount: number;
+};
+
 export type AllUsersResponse = {
   success: boolean;
   users: User[];

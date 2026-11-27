@@ -10,12 +10,13 @@ import {
   TableOptions,
 } from "react-table";
 
-function TableHOC<T extends Object>(
+function TableHOC<T extends object>(
   columns: Column<T>[],
   data: T[],
   containerClassname: string,
   heading: string,
-  showPagination: boolean = false
+  showPagination: boolean = false,
+  emptyMessage: string = "No records found."
 ) {
   return function HOC() {
     const options: TableOptions<T> = {
@@ -61,10 +62,9 @@ function TableHOC<T extends Object>(
                   return (
                     <tr key={hgKey} {...hgRest}>
                       {headerGroup.headers.map((column) => {
-                        // eslint-disable-next-line @typescript-eslint/no-explicit-any
                         const colProps = column.getHeaderProps(
                           column.getSortByToggleProps()
-                        ) as any;
+                        );
                         const { key: colKey, ...colRest } = colProps;
 
                         return (
@@ -94,28 +94,38 @@ function TableHOC<T extends Object>(
 
                 return (
                   <tbody key={tbKey} {...tbRest}>
-                    {page.map((row) => {
-                      prepareRow(row);
-                      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-                      const rowProps = row.getRowProps() as any;
-                      const { key: rowKey, ...rowRest } = rowProps;
+                    {page.length > 0 ? (
+                      page.map((row) => {
+                        prepareRow(row);
+                        const rowProps = row.getRowProps();
+                        const { key: rowKey, ...rowRest } = rowProps;
 
-                      return (
-                        <tr key={rowKey} {...rowRest}>
-                          {row.cells.map((cell) => {
-                            // eslint-disable-next-line @typescript-eslint/no-explicit-any
-                            const cellProps = cell.getCellProps() as any;
-                            const { key: cellKey, ...cellRest } = cellProps;
+                        return (
+                          <tr key={rowKey} {...rowRest}>
+                            {row.cells.map((cell) => {
+                              // eslint-disable-next-line @typescript-eslint/no-explicit-any
+                              const cellProps = cell.getCellProps() as any;
+                              const { key: cellKey, ...cellRest } = cellProps;
 
-                            return (
-                              <td key={cellKey} {...cellRest}>
-                                {cell.render("Cell")}
-                              </td>
-                            );
-                          })}
-                        </tr>
-                      );
-                    })}
+                              return (
+                                <td key={cellKey} {...cellRest}>
+                                  {cell.render("Cell")}
+                                </td>
+                              );
+                            })}
+                          </tr>
+                        );
+                      })
+                    ) : (
+                      <tr>
+                        <td
+                          className="table-empty"
+                          colSpan={headerGroups[0]?.headers.length ?? 1}
+                        >
+                          {emptyMessage}
+                        </td>
+                      </tr>
+                    )}
                   </tbody>
                 );
               })()}

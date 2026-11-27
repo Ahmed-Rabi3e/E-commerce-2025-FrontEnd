@@ -25,10 +25,23 @@ const columns: Column<DataType>[] = [
   {
     Header: "Amount",
     accessor: "amount",
+    Cell: ({ value }) => (
+      <span className="transaction-amount">
+        {new Intl.NumberFormat("en-US", {
+          style: "currency",
+          currency: "USD",
+          maximumFractionDigits: 2,
+        }).format(Number(value))}
+      </span>
+    ),
   },
   {
     Header: "Status",
     accessor: "status",
+    Cell: ({ value }) => {
+      const status = String(value).toLowerCase().replace(/\s+/g, "-");
+      return <span className={`status-pill status-${status}`}>{value}</span>;
+    },
   },
 ];
 
@@ -36,8 +49,8 @@ const DashboardTable = ({ data = [] }: { data: DataType[] }) => {
   return TableHOC<DataType>(
     columns,
     data,
-    "transaction-box",
-    "Top Transaction"
+    "transaction-box dashboard-table",
+    "Recent transactions"
   )();
 };
 
